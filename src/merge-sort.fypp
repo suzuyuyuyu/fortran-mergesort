@@ -1,0 +1,105 @@
+#:include "common.fypp"
+#ifndef DEFAULT_INT
+#  define DEFAULT_INT int32
+#endif
+#ifndef DEFAULT_REAL
+#  define DEFAULT_REAL real64
+#endif
+
+module merge_sort_mod
+  use, intrinsic :: iso_fortran_env
+  implicit none
+  integer(DEFAULT_INT), parameter :: short = int16, long = int32, llong = int64, sp = real32, dp = real64, qp = real128
+
+  character(len=*), parameter :: SORTING_METHOD = 'merge Sort'
+  private
+  public :: SORTING_METHOD
+
+  interface sort
+  #:for HISTORY_FLAG in HISTORY_FLAGS
+  #:if HISTORY_FLAG
+  #:  set HISTORY_SUFFIX = '_hist'
+  #:else
+  #:  set HISTORY_SUFFIX = ''
+  #:endif
+  #:for KIND in IR_KINDS
+    module procedure msort_${KIND}$${HISTORY_SUFFIX}$
+  #:endfor
+  #:endfor
+  end interface sort
+
+  interface reverse
+  #:for HISTORY_FLAG in HISTORY_FLAGS
+  #:if HISTORY_FLAG
+  #:  set HISTORY_SUFFIX = '_hist'
+  #:else
+  #:  set HISTORY_SUFFIX = ''
+  #:endif
+  #:for KIND in IR_KINDS
+    module procedure reverse_${KIND}$${HISTORY_SUFFIX}$
+  #:endfor
+  #:endfor
+  end interface reverse
+  public :: sort, reverse
+
+contains
+
+  #:for HISTORY_FLAG in HISTORY_FLAGS
+  #:if HISTORY_FLAG
+  #:  set HISTORY_SUFFIX = '_hist'
+  #:  set HISTORY_INTENT = 'integer(DEFAULT_INT), intent(inout) :: history(:)'
+  #:  set HISTORY_ARG = ', history'
+  #:else
+  #:  set HISTORY_SUFFIX = ''
+  #:  set HISTORY_INTENT = ''
+  #:  set HISTORY_ARG = ''
+  #:endif
+  #:for KIND_SUFFIX, ARRAY_TYPE in IR_KINDS_TYPES
+  subroutine msort_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr${HISTORY_ARG}$, reverse)
+    implicit none
+    ${ARRAY_TYPE}$, intent(inout) :: arr(:)
+    integer :: left, mid, right
+    ${HISTORY_INTENT}$
+    logical, intent(in), optional :: reverse
+
+    left = 1; right = size(arr)
+
+    if (left < right) then
+      mid = (left + right) / 2
+      call msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, mid${HISTORY_ARG}$)
+      call msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, mid + 1, right${HISTORY_ARG}$)
+      call merge_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, mid, right${HISTORY_ARG}$)
+    end if
+
+    if (present(reverse)) then
+      if (reverse) then
+        call reverse_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr${HISTORY_ARG}$)
+      end if
+    end if
+  end subroutine msort_${KIND_SUFFIX}$${HISTORY_SUFFIX}$
+
+  recursive subroutine msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, right${HISTORY_ARG}$)
+    implicit none
+    ${ARRAY_TYPE}$, intent(inout) :: arr(:)
+    integer(DEFAULT_INT), intent(in) :: left, right
+    ${HISTORY_INTENT}$
+    integer(DEFAULT_INT) :: mid
+
+    if (left < right) then
+      mid = (left + right) / 2
+      call msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, mid${HISTORY_ARG}$)
+      call msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, mid + 1, right${HISTORY_ARG}$)
+      call merge_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, mid, right${HISTORY_ARG}$)
+    end if
+  end subroutine msort_recurs_${KIND_SUFFIX}$${HISTORY_SUFFIX}$
+
+  #:endfor
+  #:endfor
+
+  #!> Merge
+  #:include "merge.fypp"
+
+  #!> reverse
+  #:include "reverse.fypp"
+
+end module merge_sort_mod

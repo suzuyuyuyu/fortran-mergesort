@@ -1,0 +1,76 @@
+  #:for HISTORY_FLAG in HISTORY_FLAGS
+  #:mute
+  #:if HISTORY_FLAG
+  #:  set HISTORY_SUFFIX = '_hist'
+  #:  set HISTORY_INTENT = 'integer(DEFAULT_INT), intent(inout) :: history(:)'
+  #:  set HISTORY_ARG = ', history'
+  #:else
+  #:  set HISTORY_SUFFIX = ''
+  #:  set HISTORY_INTENT = ''
+  #:  set HISTORY_ARG = ''
+  #:endif
+  #:endmute
+  #:for KIND_SUFFIX, ARRAY_TYPE in IR_KINDS_TYPES
+  subroutine merge_${KIND_SUFFIX}$${HISTORY_SUFFIX}$(arr, left, mid, right${HISTORY_ARG}$)
+    implicit none
+    ${ARRAY_TYPE}$, intent(inout) :: arr(:)
+    integer, intent(in) :: left, mid, right
+    ${HISTORY_INTENT}$
+    ${ARRAY_TYPE}$, allocatable :: temp(:)
+    integer(DEFAULT_INT), allocatable :: temp_hist(:)
+    integer(DEFAULT_INT) :: i, j, k
+    logical :: IS_NON_DECREASING
+
+    allocate(temp(left:right))
+    temp(left:right) = arr(left:right)
+
+    allocate(temp_hist(left:right))
+    #:if HISTORY_FLAG
+    temp_hist(left:right) = history(left:right)
+    #:endif
+
+    i = left; j = mid + 1; k = left
+
+    do while (i <= mid .and. j <= right)
+      IS_NON_DECREASING = temp(i) <= temp(j)
+
+      if (IS_NON_DECREASING) then
+        arr(k) = temp(i)
+        #:if HISTORY_FLAG
+        history(k) = temp_hist(i)
+        #:endif
+        i = i + 1
+      else
+        arr(k) = temp(j)
+        #:if HISTORY_FLAG
+        history(k) = temp_hist(j)
+        #:endif
+        j = j + 1
+      end if
+      k = k + 1
+    end do
+
+    do while (i <= mid)
+      arr(k) = temp(i)
+      #:if HISTORY_FLAG
+      history(k) = temp_hist(i)
+      #:endif
+      i = i + 1
+      k = k + 1
+    end do
+
+    do while (j <= right)
+      arr(k) = temp(j)
+      #:if HISTORY_FLAG
+      history(k) = temp_hist(j)
+      #:endif
+      j = j + 1
+      k = k + 1
+    end do
+
+    deallocate(temp)
+    if (allocated(temp_hist)) deallocate(temp_hist)
+
+  end subroutine merge_${KIND_SUFFIX}$${HISTORY_SUFFIX}$
+  #:endfor
+  #:endfor
