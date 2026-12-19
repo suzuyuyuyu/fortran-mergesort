@@ -38,14 +38,24 @@ $(TARGET_FULLPATH): $(OBJ)
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.F90 $(wildcard $(SRC_DIR)/*.inc)
 	$(FC) $(FFLAGS) -I$(SRC_DIR) -c $< -o $@
 
+# correctness test; with OMP=1 it runs on 1, 2, 4 and 24 threads
+TEST_EXE=$(OBJ_DIR)/test_sort
+test: all
+	$(FC) $(FFLAGS) tests/test_sort.F90 $(TARGET_FULLPATH) -o $(TEST_EXE)
+ifeq ($(OMP),1)
+	for t in 1 2 4 24; do OMP_NUM_THREADS=$$t ./$(TEST_EXE) || exit 1; done
+else
+	./$(TEST_EXE)
+endif
+
 _MKDIR:
 	mkdir -p $(LIB_OUT_DIR) $(INC_OUT_DIR) $(OBJ_DIR)
 
-.PHONY: clean
+.PHONY: clean test
 clean: clean-file clean-dir
 
 clean-file:
-	rm -rf $(TARGET_FULLPATH) $(OBJ) $(INC_OUT_DIR)/*.mod
+	rm -rf $(TARGET_FULLPATH) $(OBJ) $(TEST_EXE) $(INC_OUT_DIR)/*.mod
 
 clean-dir:
 	rmdir $(LIB_OUT_DIR) $(INC_OUT_DIR) $(OBJ_DIR) 2>/dev/null || true
