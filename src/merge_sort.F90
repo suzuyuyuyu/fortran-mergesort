@@ -62,9 +62,9 @@ contains
   ! initial subroutines
   subroutine msort_1i_init(arr, history, reverse)
     implicit none
-    integer, intent(inout) :: arr(:)
+    integer, intent(inout), contiguous :: arr(:)
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     integer, allocatable :: buf(:)
@@ -75,9 +75,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_1s_init(arr, history, reverse)
     implicit none
-    real(sp), intent(inout) :: arr(:)
+    real(sp), intent(inout), contiguous :: arr(:)
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(sp), allocatable :: buf(:)
@@ -88,9 +88,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_1d_init(arr, history, reverse)
     implicit none
-    real(dp), intent(inout) :: arr(:)
+    real(dp), intent(inout), contiguous :: arr(:)
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(dp), allocatable :: buf(:)
@@ -101,9 +101,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_1q_init(arr, history, reverse)
     implicit none
-    real(qp), intent(inout) :: arr(:)
+    real(qp), intent(inout), contiguous :: arr(:)
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(qp), allocatable :: buf(:)
@@ -116,10 +116,10 @@ contains
   ! 2d init
   subroutine msort_2i_init(arr, history, aref, reverse)
     implicit none
-    integer, intent(inout) :: arr(:, :)
+    integer, intent(inout), contiguous :: arr(:, :)
     integer, intent(in), optional :: aref
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, ref, i
     logical :: do_rev, do_hist
     integer, allocatable :: key(:)
@@ -130,10 +130,10 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_2s_init(arr, history, aref, reverse)
     implicit none
-    real(sp), intent(inout) :: arr(:, :)
+    real(sp), intent(inout), contiguous :: arr(:, :)
     integer, intent(in), optional :: aref
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, ref, i
     logical :: do_rev, do_hist
     real(sp), allocatable :: key(:)
@@ -144,10 +144,10 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_2d_init(arr, history, aref, reverse)
     implicit none
-    real(dp), intent(inout) :: arr(:, :)
+    real(dp), intent(inout), contiguous :: arr(:, :)
     integer, intent(in), optional :: aref
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, ref, i
     logical :: do_rev, do_hist
     real(dp), allocatable :: key(:)
@@ -158,10 +158,10 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_2q_init(arr, history, aref, reverse)
     implicit none
-    real(qp), intent(inout) :: arr(:, :)
+    real(qp), intent(inout), contiguous :: arr(:, :)
     integer, intent(in), optional :: aref
     logical, intent(in), optional :: reverse
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer :: left, right, ref, i
     logical :: do_rev, do_hist
     real(qp), allocatable :: key(:)
@@ -174,7 +174,7 @@ contains
   ! merge sort
   recursive subroutine msort_1i(arr, left, right, buf)
     implicit none
-    integer, intent(inout) :: arr(:), buf(:)
+    integer, intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
     integer :: mid, i, j
     integer :: key
@@ -183,9 +183,9 @@ contains
   end subroutine msort_1i
   recursive subroutine msort_1ih(arr, left, right, history, buf, hbuf)
     implicit none
-    integer, intent(inout) :: arr(:), buf(:)
+    integer, intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: mid, i, j, key_hist
     integer :: key
 
@@ -194,7 +194,7 @@ contains
   ! --------------------------------------------------------------------------------
   recursive subroutine msort_1s(arr, left, right, buf)
     implicit none
-    real(sp), intent(inout) :: arr(:), buf(:)
+    real(sp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
     integer :: mid, i, j
     real(sp) :: key
@@ -203,9 +203,9 @@ contains
   end subroutine msort_1s
   recursive subroutine msort_1sh(arr, left, right, history, buf, hbuf)
     implicit none
-    real(sp), intent(inout) :: arr(:), buf(:)
+    real(sp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: mid, i, j, key_hist
     real(sp) :: key
 
@@ -214,7 +214,7 @@ contains
   ! --------------------------------------------------------------------------------
   recursive subroutine msort_1d(arr, left, right, buf)
     implicit none
-    real(dp), intent(inout) :: arr(:), buf(:)
+    real(dp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
     integer :: mid, i, j
     real(dp) :: key
@@ -223,9 +223,9 @@ contains
   end subroutine msort_1d
   recursive subroutine msort_1dh(arr, left, right, history, buf, hbuf)
     implicit none
-    real(dp), intent(inout) :: arr(:), buf(:)
+    real(dp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: mid, i, j, key_hist
     real(dp) :: key
 
@@ -234,7 +234,7 @@ contains
   ! --------------------------------------------------------------------------------
   recursive subroutine msort_1q(arr, left, right, buf)
     implicit none
-    real(qp), intent(inout) :: arr(:), buf(:)
+    real(qp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
     integer :: mid, i, j
     real(qp) :: key
@@ -243,9 +243,9 @@ contains
   end subroutine msort_1q
   recursive subroutine msort_1qh(arr, left, right, history, buf, hbuf)
     implicit none
-    real(qp), intent(inout) :: arr(:), buf(:)
+    real(qp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: mid, i, j, key_hist
     real(qp) :: key
 
@@ -256,7 +256,7 @@ contains
   ! merge subroutines
   subroutine merge_1i(arr, left, mid, right, buf)
     implicit none
-    integer, intent(inout) :: arr(:), buf(:)
+    integer, intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
     integer :: n_left, i, j, k
 
@@ -264,9 +264,9 @@ contains
   end subroutine merge_1i
   subroutine merge_1ih(arr, left, mid, right, history, buf, hbuf)
     implicit none
-    integer, intent(inout) :: arr(:), buf(:)
+    integer, intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: n_left, i, j, k
 
     include "merge-1h.inc"
@@ -274,7 +274,7 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine merge_1s(arr, left, mid, right, buf)
     implicit none
-    real(sp), intent(inout) :: arr(:), buf(:)
+    real(sp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
     integer :: n_left, i, j, k
 
@@ -282,9 +282,9 @@ contains
   end subroutine merge_1s
   subroutine merge_1sh(arr, left, mid, right, history, buf, hbuf)
     implicit none
-    real(sp), intent(inout) :: arr(:), buf(:)
+    real(sp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: n_left, i, j, k
 
     include "merge-1h.inc"
@@ -292,7 +292,7 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine merge_1d(arr, left, mid, right, buf)
     implicit none
-    real(dp), intent(inout) :: arr(:), buf(:)
+    real(dp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
     integer :: n_left, i, j, k
 
@@ -300,9 +300,9 @@ contains
   end subroutine merge_1d
   subroutine merge_1dh(arr, left, mid, right, history, buf, hbuf)
     implicit none
-    real(dp), intent(inout) :: arr(:), buf(:)
+    real(dp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: n_left, i, j, k
 
     include "merge-1h.inc"
@@ -310,7 +310,7 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine merge_1q(arr, left, mid, right, buf)
     implicit none
-    real(qp), intent(inout) :: arr(:), buf(:)
+    real(qp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
     integer :: n_left, i, j, k
 
@@ -318,9 +318,9 @@ contains
   end subroutine merge_1q
   subroutine merge_1qh(arr, left, mid, right, history, buf, hbuf)
     implicit none
-    real(qp), intent(inout) :: arr(:), buf(:)
+    real(qp), intent(inout), contiguous :: arr(:), buf(:)
     integer, intent(in) :: left, mid, right
-    integer, intent(inout) :: history(:), hbuf(:)
+    integer, intent(inout), contiguous :: history(:), hbuf(:)
     integer :: n_left, i, j, k
 
     include "merge-1h.inc"
@@ -330,9 +330,9 @@ contains
   ! OpenMP: parallel merge sort
   subroutine msort_par_1i(arr, nthreads, history)
     implicit none
-    integer, intent(inout) :: arr(:)
+    integer, intent(inout), contiguous :: arr(:)
     integer, intent(in) :: nthreads
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     integer, allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
     logical, allocatable :: todo(:)
@@ -343,8 +343,8 @@ contains
   end subroutine msort_par_1i
   subroutine merge_piece_1i(src, dst, lo, mid, hi, iq, npiece, do_merge)
     implicit none
-    integer, intent(in) :: src(:)
-    integer, intent(inout) :: dst(:)
+    integer, intent(in), contiguous :: src(:)
+    integer, intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
@@ -353,12 +353,12 @@ contains
   end subroutine merge_piece_1i
   subroutine merge_piece_1ih(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
     implicit none
-    integer, intent(in) :: src(:)
-    integer, intent(inout) :: dst(:)
+    integer, intent(in), contiguous :: src(:)
+    integer, intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
-    integer, intent(in) :: hsrc(:)
-    integer, intent(inout) :: hdst(:)
+    integer, intent(in), contiguous :: hsrc(:)
+    integer, intent(inout), contiguous :: hdst(:)
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
@@ -366,7 +366,7 @@ contains
   pure function corank_1i(k, a, b) result(i)
     implicit none
     integer, intent(in) :: k
-    integer, intent(in) :: a(:), b(:)
+    integer, intent(in), contiguous :: a(:), b(:)
     integer :: i, lo, hi
 
     include "corank.inc"
@@ -374,9 +374,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1s(arr, nthreads, history)
     implicit none
-    real(sp), intent(inout) :: arr(:)
+    real(sp), intent(inout), contiguous :: arr(:)
     integer, intent(in) :: nthreads
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     real(sp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
     logical, allocatable :: todo(:)
@@ -387,8 +387,8 @@ contains
   end subroutine msort_par_1s
   subroutine merge_piece_1s(src, dst, lo, mid, hi, iq, npiece, do_merge)
     implicit none
-    real(sp), intent(in) :: src(:)
-    real(sp), intent(inout) :: dst(:)
+    real(sp), intent(in), contiguous :: src(:)
+    real(sp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
@@ -397,12 +397,12 @@ contains
   end subroutine merge_piece_1s
   subroutine merge_piece_1sh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
     implicit none
-    real(sp), intent(in) :: src(:)
-    real(sp), intent(inout) :: dst(:)
+    real(sp), intent(in), contiguous :: src(:)
+    real(sp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
-    integer, intent(in) :: hsrc(:)
-    integer, intent(inout) :: hdst(:)
+    integer, intent(in), contiguous :: hsrc(:)
+    integer, intent(inout), contiguous :: hdst(:)
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
@@ -410,7 +410,7 @@ contains
   pure function corank_1s(k, a, b) result(i)
     implicit none
     integer, intent(in) :: k
-    real(sp), intent(in) :: a(:), b(:)
+    real(sp), intent(in), contiguous :: a(:), b(:)
     integer :: i, lo, hi
 
     include "corank.inc"
@@ -418,9 +418,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1d(arr, nthreads, history)
     implicit none
-    real(dp), intent(inout) :: arr(:)
+    real(dp), intent(inout), contiguous :: arr(:)
     integer, intent(in) :: nthreads
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     real(dp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
     logical, allocatable :: todo(:)
@@ -431,8 +431,8 @@ contains
   end subroutine msort_par_1d
   subroutine merge_piece_1d(src, dst, lo, mid, hi, iq, npiece, do_merge)
     implicit none
-    real(dp), intent(in) :: src(:)
-    real(dp), intent(inout) :: dst(:)
+    real(dp), intent(in), contiguous :: src(:)
+    real(dp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
@@ -441,12 +441,12 @@ contains
   end subroutine merge_piece_1d
   subroutine merge_piece_1dh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
     implicit none
-    real(dp), intent(in) :: src(:)
-    real(dp), intent(inout) :: dst(:)
+    real(dp), intent(in), contiguous :: src(:)
+    real(dp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
-    integer, intent(in) :: hsrc(:)
-    integer, intent(inout) :: hdst(:)
+    integer, intent(in), contiguous :: hsrc(:)
+    integer, intent(inout), contiguous :: hdst(:)
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
@@ -454,7 +454,7 @@ contains
   pure function corank_1d(k, a, b) result(i)
     implicit none
     integer, intent(in) :: k
-    real(dp), intent(in) :: a(:), b(:)
+    real(dp), intent(in), contiguous :: a(:), b(:)
     integer :: i, lo, hi
 
     include "corank.inc"
@@ -462,9 +462,9 @@ contains
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1q(arr, nthreads, history)
     implicit none
-    real(qp), intent(inout) :: arr(:)
+    real(qp), intent(inout), contiguous :: arr(:)
     integer, intent(in) :: nthreads
-    integer, intent(inout), optional :: history(:)
+    integer, intent(inout), optional, contiguous :: history(:)
     real(qp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
     logical, allocatable :: todo(:)
@@ -475,8 +475,8 @@ contains
   end subroutine msort_par_1q
   subroutine merge_piece_1q(src, dst, lo, mid, hi, iq, npiece, do_merge)
     implicit none
-    real(qp), intent(in) :: src(:)
-    real(qp), intent(inout) :: dst(:)
+    real(qp), intent(in), contiguous :: src(:)
+    real(qp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
@@ -485,12 +485,12 @@ contains
   end subroutine merge_piece_1q
   subroutine merge_piece_1qh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
     implicit none
-    real(qp), intent(in) :: src(:)
-    real(qp), intent(inout) :: dst(:)
+    real(qp), intent(in), contiguous :: src(:)
+    real(qp), intent(inout), contiguous :: dst(:)
     integer, intent(in) :: lo, mid, hi, iq, npiece
     logical, intent(in) :: do_merge
-    integer, intent(in) :: hsrc(:)
-    integer, intent(inout) :: hdst(:)
+    integer, intent(in), contiguous :: hsrc(:)
+    integer, intent(inout), contiguous :: hdst(:)
     integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
@@ -498,7 +498,7 @@ contains
   pure function corank_1q(k, a, b) result(i)
     implicit none
     integer, intent(in) :: k
-    real(qp), intent(in) :: a(:), b(:)
+    real(qp), intent(in), contiguous :: a(:), b(:)
     integer :: i, lo, hi
 
     include "corank.inc"
@@ -509,25 +509,25 @@ contains
   ! so that an ascending stable sort of the image is a descending stable sort
   subroutine mirror_1i(arr)
     implicit none
-    integer, intent(inout) :: arr(:)
+    integer, intent(inout), contiguous :: arr(:)
 
     arr = not(arr)
   end subroutine mirror_1i
   subroutine mirror_1s(arr)
     implicit none
-    real(sp), intent(inout) :: arr(:)
+    real(sp), intent(inout), contiguous :: arr(:)
 
     arr = -arr
   end subroutine mirror_1s
   subroutine mirror_1d(arr)
     implicit none
-    real(dp), intent(inout) :: arr(:)
+    real(dp), intent(inout), contiguous :: arr(:)
 
     arr = -arr
   end subroutine mirror_1d
   subroutine mirror_1q(arr)
     implicit none
-    real(qp), intent(inout) :: arr(:)
+    real(qp), intent(inout), contiguous :: arr(:)
 
     arr = -arr
   end subroutine mirror_1q

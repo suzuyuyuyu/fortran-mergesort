@@ -24,6 +24,7 @@ program test_sort
 
   call check_other_kinds()
   call check_2d()
+  call check_strided()
 
   if (nfail > 0) then
     write(error_unit, '(i0," checks failed")') nfail
@@ -277,4 +278,19 @@ contains
       deallocate(x, r, h)
     end do
   end subroutine check_2d
+
+  !> a strided section: the compiler passes a contiguous copy and writes it back
+  subroutine check_strided()
+    integer, parameter :: n = 40000
+    real(real64) :: r(2 * n)
+    integer(int32) :: x(2 * n), a(2 * n)
+    integer :: h(n), i
+    call random_number(r)
+    x = int(r * 1000)
+    a = x; h = [(i, i = 1, n)]
+    call sort(a(1:2*n:2), h)
+    call report(all(a(1:2*n-2:2) <= a(3:2*n:2)) .and. is_perm(h) .and. all(a(2:2*n:2) == x(2:2*n:2)), &
+                'strided section sorted, rest untouched', 'random', n)
+    if (is_perm(h)) call report(all(a(1:2*n:2) == x(2 * h - 1)), 'strided arr == x(history)', 'random', n)
+  end subroutine check_strided
 end program test_sort
