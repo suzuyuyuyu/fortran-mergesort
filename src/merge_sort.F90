@@ -40,7 +40,7 @@ contains
     include "optional-args-1.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_1ih(arr, left, mid, history)
         call msort_1ih(arr, mid + 1, right, history)
@@ -54,6 +54,7 @@ contains
 
     if (do_rev) then
       call reverse_1i(arr(left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_1i_init
   ! --------------------------------------------------------------------------------
@@ -68,7 +69,7 @@ contains
     include "optional-args-1.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_1sh(arr, left, mid, history)
         call msort_1sh(arr, mid + 1, right, history)
@@ -81,6 +82,7 @@ contains
     end if
     if (do_rev) then
       call reverse_1s(arr(left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_1s_init
   ! --------------------------------------------------------------------------------
@@ -95,7 +97,7 @@ contains
     include "optional-args-1.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_1dh(arr, left, mid, history)
         call msort_1dh(arr, mid + 1, right, history)
@@ -108,6 +110,7 @@ contains
     end if
     if (do_rev) then
       call reverse_1d(arr(left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_1d_init
   ! --------------------------------------------------------------------------------
@@ -122,7 +125,7 @@ contains
     include "optional-args-1.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_1qh(arr, left, mid, history)
         call msort_1qh(arr, mid + 1, right, history)
@@ -135,6 +138,7 @@ contains
     end if
     if (do_rev) then
       call reverse_1q(arr(left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_1q_init
   ! ================================================================================
@@ -151,7 +155,7 @@ contains
     include "optional-args-2.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_2ih(arr, ref, left, mid, history)
         call msort_2ih(arr, ref, mid + 1, right, history)
@@ -165,6 +169,7 @@ contains
 
     if (do_rev) then
       call reverse_2i(arr(:, left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_2i_init
   ! --------------------------------------------------------------------------------
@@ -180,7 +185,7 @@ contains
     include "optional-args-2.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_2sh(arr, ref, left, mid, history)
         call msort_2sh(arr, ref, mid + 1, right, history)
@@ -193,6 +198,7 @@ contains
     end if
     if (do_rev) then
       call reverse_2s(arr(:, left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_2s_init
   ! --------------------------------------------------------------------------------
@@ -208,7 +214,7 @@ contains
     include "optional-args-2.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_2dh(arr, ref, left, mid, history)
         call msort_2dh(arr, ref, mid + 1, right, history)
@@ -221,6 +227,7 @@ contains
     end if
     if (do_rev) then
       call reverse_2d(arr(:, left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_2d_init
   ! --------------------------------------------------------------------------------
@@ -236,7 +243,7 @@ contains
     include "optional-args-2.inc"
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       if (do_hist) then
         call msort_2qh(arr, ref, left, mid, history)
         call msort_2qh(arr, ref, mid + 1, right, history)
@@ -249,6 +256,7 @@ contains
     end if
     if (do_rev) then
       call reverse_2q(arr(:, left:right), right - left + 1)
+      if (do_hist) call reverse_1i(history(left:right), right - left + 1)
     end if
   end subroutine msort_2q_init
 
@@ -261,7 +269,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1i(arr, left, mid)
       call msort_1i(arr, mid + 1, right)
       call merge_1i(arr, left, mid, right)
@@ -275,7 +283,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1ih(arr, left, mid, history)
       call msort_1ih(arr, mid + 1, right, history)
       call merge_1ih(arr, left, mid, right, history)
@@ -289,7 +297,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1s(arr, left, mid)
       call msort_1s(arr, mid + 1, right)
       call merge_1s(arr, left, mid, right)
@@ -303,7 +311,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1sh(arr, left, mid, history)
       call msort_1sh(arr, mid + 1, right, history)
       call merge_1sh(arr, left, mid, right, history)
@@ -317,7 +325,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1d(arr, left, mid)
       call msort_1d(arr, mid + 1, right)
       call merge_1d(arr, left, mid, right)
@@ -331,7 +339,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1dh(arr, left, mid, history)
       call msort_1dh(arr, mid + 1, right, history)
       call merge_1dh(arr, left, mid, right, history)
@@ -345,7 +353,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1q(arr, left, mid)
       call msort_1q(arr, mid + 1, right)
       call merge_1q(arr, left, mid, right)
@@ -359,7 +367,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_1qh(arr, left, mid, history)
       call msort_1qh(arr, mid + 1, right, history)
       call merge_1qh(arr, left, mid, right, history)
@@ -374,7 +382,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2i(arr, ref, left, mid)
       call msort_2i(arr, ref, mid + 1, right)
       call merge_2i(arr, ref, left, mid, right)
@@ -388,7 +396,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2ih(arr, ref, left, mid, history)
       call msort_2ih(arr, ref, mid + 1, right, history)
       call merge_2ih(arr, ref, left, mid, right, history)
@@ -402,7 +410,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2s(arr, ref, left, mid)
       call msort_2s(arr, ref, mid + 1, right)
       call merge_2s(arr, ref, left, mid, right)
@@ -416,7 +424,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2sh(arr, ref, left, mid, history)
       call msort_2sh(arr, ref, mid + 1, right, history)
       call merge_2sh(arr, ref, left, mid, right, history)
@@ -430,7 +438,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2d(arr, ref, left, mid)
       call msort_2d(arr, ref, mid + 1, right)
       call merge_2d(arr, ref, left, mid, right)
@@ -444,7 +452,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2dh(arr, ref, left, mid, history)
       call msort_2dh(arr, ref, mid + 1, right, history)
       call merge_2dh(arr, ref, left, mid, right, history)
@@ -458,7 +466,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2q(arr, ref, left, mid)
       call msort_2q(arr, ref, mid + 1, right)
       call merge_2q(arr, ref, left, mid, right)
@@ -472,7 +480,7 @@ contains
     integer :: mid
 
     if (left < right) then
-      mid = (left + right) / 2
+      mid = left + (right - left) / 2
       call msort_2qh(arr, ref, left, mid, history)
       call msort_2qh(arr, ref, mid + 1, right, history)
       call merge_2qh(arr, ref, left, mid, right, history)
