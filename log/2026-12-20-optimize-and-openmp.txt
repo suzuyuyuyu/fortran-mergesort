@@ -42,7 +42,8 @@ Absolute, gfortran, int32 random 1e7: HEAD 0.98 s, new 0.71 s.
 OpenMP (make OMP=1; default 0)
 Same design as timsort-f (see its log and docs/NOTE.md): chunks sorted in parallel by the
 serial merge sort, then pairwise merges split by co-rank (stable), arr/buf ping-pong,
-single-run shortcut, PARALLEL_CUTOFF = 65536, CHUNKS_PER_THREAD = 2.
+single-run shortcut, PARALLEL_CUTOFF = 65536 (later 16384, see 2026-12-20-tuning-and-mpm.txt),
+CHUNKS_PER_THREAD = 2.
 Tuning of CHUNKS_PER_THREAD (1, 2, 4) at n = 1e7: 2 best or close for most cases, 4 worst.
 
 Parallel result (gfortran: 1/2/4/8/12/24 threads; ifx: 1/24), n = 1e7, OMP_PROC_BIND unset.

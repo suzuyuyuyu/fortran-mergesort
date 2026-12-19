@@ -27,4 +27,4 @@
 - 作業配列は n 要素（`history` があればもう n 要素）を使う。
 - ほかのプログラムが CPU を使っているときに全スレッドで動かすと、待ち合わせで大きく遅くなる。`OMP_NUM_THREADS` を空いているコア数以下にする。
 
-調整値・計測結果・決めた理由は `log/2026-12-20-optimize-and-openmp.txt` にある。
+調整値・計測結果・決めた理由は `log/2026-12-20-optimize-and-openmp.txt`、`log/2026-12-20-tuning-and-mpm.txt` にある。

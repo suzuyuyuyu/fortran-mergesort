@@ -1,0 +1,65 @@
+2026-12-20  mergesort-f: second round of tuning, and an MPM benchmark
+
+Same machine and rules as 2026-12-20-optimize-and-openmp.txt (i7-13700, WSL2, gfortran 16.2,
+ifx 2025.3, -O3, timed runs under flock ~/tmp/sort-bench.lock, throwaway drivers in
+~/tmp/sortwork). Done together with timsort-f; its log of the same name has the details of the
+items that are shared (cutoff sweep, thread placement, bandwidth). Rule from the user: keep a
+change only if the benchmark confirms it.
+
+Kept
+1. PARALLEL_CUTOFF 65536 -> 16384. Forced-parallel sweep from n = 1024 (gfortran, int32, no
+   history): nearly sorted input at 16384 gives 2.55x at 8 threads and 1.89x at 24; at 8192
+   it is 1.70x and 0.94x (slower than serial). Same choice as timsort-f. Test sizes now
+   include 16383, 16384 and 65536.
+2. contiguous on every array dummy argument (generator ~/tmp/sortwork/gen_ms.py). ifx did not
+   optimize the merge loops of assumed-shape arrays well: MPM keys, n = 1e7, frac = 0.01,
+   serial, ifx 245 -> 130 ms; gfortran unchanged (10 alternating runs: min 116.4 -> 114.5 ms).
+   A non-contiguous actual argument (x(1:n:2)) is copied to a temporary by the compiler and
+   copied back; results do not change. A test with a strided section was added.
+   (The 2-D sort already copied the reference row; nothing changes there.)
+
+Not kept: OMP_PROC_BIND / OMP_PLACES settings (no setting consistently better; WSL2 hides the
+P/E cores). Why real64/history stop gaining at 8 threads: the copy bandwidth peaks at 8
+threads (36 GB/s), and those cases move 3x the bytes of int32 without history.
+
+ifx, n = 1e7, ms, threads 1 2 4 8 12 16 24:
+  random int32         829 421 235 170 110  98 104
+  random real64 hist   988 534 365 200 190 165 136
+  fewuniq int32        310 148  91  51  57  52  42
+  nearly int32         156  80  51  32  38  30  24
+
+
+MPM benchmark (shared generator ~/tmp/sort-bench-common/mpm_keys.f90)
+int32 cell indices, about n/8 distinct values, sorted keys of which a fraction frac moved to
+a neighbouring cell; sorted with history. ms. HEAD = main branch, serial, gfortran. After =
+this branch with both changes above. t = OpenMP threads.
+                         t=1     2      4      8      12     24
+  n=1e5 frac=0.01  HEAD 3.31
+    gfortran            0.57   0.26   0.16   0.10   0.15   0.12
+    ifx                 0.67   0.32   0.18   0.09   0.12   0.13
+  n=1e5 frac=0.05  HEAD 3.58
+    gfortran            0.83   0.39   0.21   0.13   0.21   0.15
+    ifx                 0.93   0.45   0.27   0.13   0.20   0.16
+  n=1e6 frac=0.01  HEAD 37.5
+    gfortran            8.83   5.38   2.86   2.32   2.93   1.58
+    ifx                 8.96   4.92   2.72   1.83   1.84   1.17
+  n=1e6 frac=0.05  HEAD 40.5
+    gfortran            10.9   7.03   3.45   2.88   3.17   1.97
+    ifx                 11.9   6.81   3.62   1.77   2.54   1.52
+  n=1e7 frac=0.01  HEAD 476
+    gfortran            122    75.4   55.2   42.4   56.9   56.2
+    ifx                 130    77.3   56.6   41.5   58.8   52.2
+  n=1e7 frac=0.05  HEAD 483
+    gfortran            155    89.6   63.6   56.4   61.0   56.5
+    ifx                 166    95.4   63.5   53.5   62.1   56.4
+Serial: 3-6x faster than HEAD. Before the contiguous change ifx was 1.8-2.1x slower than
+gfortran here (e.g. 1e7/0.01: 245 ms); now 1-18% slower. The parallel sort gives 5-6x at
+n = 1e5-1e6 and about 3x at 1e7, where it stops at 8 threads (memory bound).
+timsort-f is faster on these keys: serial gfortran 35-66 ms at 1e7/0.01 (galloping pays off on
+nearly sorted keys; see the timsort-f log for why it has two speeds), 38 ms at 8 threads.
+
+
+Tests after the changes
+ctest with gfortran and ifx, MERGESORT_USE_OPENMP OFF (1 test) and ON (5 tests: 1, 2, 4, 24
+threads), and gfortran -fcheck=all -g with OpenMP ON: all passed. make test with OMP=0 and
+OMP=1: passed.
