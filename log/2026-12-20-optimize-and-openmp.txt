@@ -1,0 +1,181 @@
+2026-12-20  mergesort-f: bug fixes, faster serial sort, tests, OpenMP
+
+Machine, compilers, benchmark driver and patterns: as in
+timsort-f/log/2026-12-20-optimize-and-openmp.txt (i7-13700, WSL2, gfortran 16.2, ifx 2025.3,
+-O3, best of 3..200 sorts, every timed run under ~/tmp/sort-bench.lock).
+
+Bugs found (two independent reviews; reproduced before fixing)
+1. reverse=.true. with history reversed arr but not history, so arr /= x(history).
+   [1, 2] gave arr 2 1, history 1 2. Fix: flip history too.
+2. mid = (left + right) / 2 overflows for n near 2^30. Fix: left + (right - left) / 2.
+Not fixed, noted:
+- aref (reference row of the 2-D sort) is not range-checked.
+- reverse=.true. sorts ascending and then reverses: equal values come out in reverse
+  original order (not a stable descending sort). Left to the user.
+  -> User decided: make it stable. Done, see "Stable descending sort" below.
+- n is limited to default integer (2^31 - 1).
+
+Changes (all kept were measured faster)
+- One work array of n/2 elements allocated once per sort (was: allocate and free a copy of
+  the whole range in every merge, down to 2-element merges).
+- Merge copies only the left half to the work array and merges in place.
+- Insertion sort for ranges of < INSERTION_CUTOFF = 32 elements (24..64 measured flat).
+- Skip the merge when the halves are already in order (arr(mid) <= arr(mid+1)):
+  sorted input becomes O(n).
+- 2-D sort: sort (key = arr(aref,:), index) with the 1-D sort, then move the columns once
+  (rearrange). Was: whole columns moved at every merge.
+- Generic interfaces are private where the user does not need them; public interfaces
+  (sort, reverse, rearrange) unchanged. merge-2.inc / merge-2h.inc removed (2-D merge no
+  longer exists).
+
+Serial result, time HEAD / time new (>1 = faster), n = 1e5..1e7
+                  gfortran        ifx
+random            1.30-1.68       1.36-2.20
+fewuniq           1.45-2.59       1.99-3.23
+nearly            2.43-4.67       2.58-5.39
+reversed          1.89-3.18       2.41-4.82
+sorted, equal     23-45           19-47
+2-D (m = 3 rows, sort by row 1, real64, gfortran):
+  random  1e5 1.81, 1e6 2.06, 1e7 1.74;  nearly (row 1 sorted, every 100th = 0) 5.90, 5.20, 3.10
+Absolute, gfortran, int32 random 1e7: HEAD 0.98 s, new 0.71 s.
+
+OpenMP (make OMP=1; default 0)
+Same design as timsort-f (see its log and docs/NOTE.md): chunks sorted in parallel by the
+serial merge sort, then pairwise merges split by co-rank (stable), arr/buf ping-pong,
+single-run shortcut, PARALLEL_CUTOFF = 65536, CHUNKS_PER_THREAD = 2.
+Tuning of CHUNKS_PER_THREAD (1, 2, 4) at n = 1e7: 2 best or close for most cases, 4 worst.
+
+Parallel result (gfortran: 1/2/4/8/12/24 threads; ifx: 1/24), n = 1e7, OMP_PROC_BIND unset.
+Load average from the other session during the runs: 3.5-9 on 24 hw threads, so the 12- and
+24-thread numbers are pessimistic. "1" is the OpenMP build on one thread (= serial sort).
+gfortran, n = 1e7: time [ms] at 1..24 threads; best speed-up vs 1 thread; vs HEAD serial
+  type hist pattern         1      2      4      8     12     24  t1/best HEAD/best
+  d F equal               9.8    6.8    6.7    7.9    7.3    6.8      1.5     53.0
+  d F fewuniq           364.8  193.0  119.2   76.3   73.6   64.4      5.7      8.9
+  d F nearly            149.4  103.0   68.8   46.1   54.0   72.4      3.2      7.9
+  d F random            780.6  396.2  251.2  134.3  134.3  110.3      7.1      9.7
+  d F reversed          128.6   11.9   11.1   12.6   16.6   11.8     11.6     26.3
+  d F sorted             10.5    8.4    6.3    7.9    8.0    7.2      1.7     49.5
+  d T equal              13.9    7.2    7.5    6.9    6.9    8.8      2.0     83.0
+  d T fewuniq           335.6  205.2  144.7   99.3  109.0  111.2      3.4      9.1
+  d T nearly            206.6  142.3   96.9   85.6   95.8  104.4      2.4      7.6
+  d T random            830.4  437.4  240.3  193.6  160.2  141.9      5.9      9.5
+  d T reversed          195.0   14.7   14.4   14.5   13.7   17.2     14.2     38.1
+  d T sorted             14.8    7.4    6.3    8.1    7.3    7.5      2.4     83.4
+  i F equal               6.7    3.6    3.7    3.4    3.4    3.4      2.0     78.4
+  i F fewuniq           238.2  129.5   73.5   43.3   44.9   44.2      5.5     10.3
+  i F nearly            105.4   62.3   37.0   22.7   31.4   27.4      4.6     12.2
+  i F random            698.7  356.7  188.2  113.7   98.4   63.8     10.9     15.5
+  i F reversed          101.2    5.2    5.8    6.0    5.4    5.3     19.7     43.2
+  i F sorted              6.7    3.6    3.4    3.7    3.8    3.2      2.1     74.0
+  i T equal              10.7    3.6    3.3    3.8    3.4    3.5      3.2    138.1
+  i T fewuniq           286.8  162.3  104.9   74.9   78.0   71.5      4.0      9.7
+  i T nearly            159.8   98.2   65.9   51.8   63.2   66.5      3.1      9.6
+  i T random            754.2  379.5  244.9  127.5  121.1   89.1      8.5     12.7
+  i T reversed          154.0    9.2    8.9    8.7   10.8    9.7     17.6     52.3
+  i T sorted             11.4    3.7    3.7    3.1    4.7    3.2      3.6    146.8
+ifx, n = 1e7: time [ms] at 1..24 threads; best speed-up vs 1 thread; vs HEAD serial
+  type hist pattern         1     24  t1/best HEAD/best
+  d F equal              15.2    4.9      3.1     90.5
+  d F fewuniq           358.6   80.9      4.4      8.9
+  d F nearly            181.6   58.1      3.1      8.5
+  d F random            946.6  109.3      8.7     11.7
+  d F reversed          159.3   10.0     16.0     43.3
+  d F sorted             16.7    5.0      3.3     85.7
+  d T equal              23.1    6.5      3.5    115.1
+  d T fewuniq           435.5  132.5      3.3     12.1
+  d T nearly            279.4  112.2      2.5      9.2
+  d T random            999.2  152.1      6.6     15.3
+  d T reversed          317.4   16.7     19.0     93.7
+  d T sorted             23.0    5.9      3.9    132.0
+  i F equal              12.7    2.7      4.7    143.8
+  i F fewuniq           308.8   37.7      8.2     16.9
+  i F nearly            146.7   31.5      4.7     14.0
+  i F random            820.7   63.3     13.0     25.5
+  i F reversed          119.0    5.4     22.2     71.4
+  i F sorted             13.1    3.2      4.1    191.0
+  i T equal              24.5    3.1      7.9    234.0
+  i T fewuniq           448.7   96.9      4.6     10.1
+  i T nearly            277.4   76.3      3.6     10.1
+  i T random            979.2  117.4      8.3     13.3
+  i T reversed          272.8    9.8     27.9     74.5
+  i T sorted             24.9    2.9      8.6    257.2
+Summary: random int32 11-13x at 24 threads (16-26x vs HEAD serial); real64 or history
+6-9x; fewuniq 3-8x; nearly 2-5x. Sorted/equal: one O(n) scan. Reversed (strictly): one
+O(n) flip, 5-17 ms instead of 100-320 ms serial (the serial sort had no such shortcut;
+later moved to the common entry, see below).
+Before the shortcut, sorted/equal took 14-76 ms at 2-24 threads (2-8x slower than serial).
+
+Correctness checks
+- tests/test_sort.F90 (make test; with OMP=1 at 1, 2, 4, 24 threads): sizes 0..1000003 x
+  10 patterns x int/real(dp), hist on/off: sorted, permutation, arr == x(history), stable,
+  reverse; real(sp)/real(qp); 2-D sort for every reference row of m = 3, n up to 100001
+  (sorted by the row, columns == x(:, history), stable, reverse).
+  The old code fails it: 273 failures, all from reverse with history.
+- Passed: gfortran -fcheck=all at 1, 3, 4, 24 threads; make test with gfortran and ifx,
+  OMP=0 and OMP=1.
+- ThreadSanitizer (ifx -fsanitize=thread, 4 threads, full test): one report, both sides inside
+  libiomp5 (mutex init vs lock in the runtime); none in this code.
+
+Decisions by the user (2026-12-20, via "petit: sort")
+1. reverse=.true. must be a stable descending sort (equal values keep their input order).
+2. (timsort-f only: deprecated public variables are kept.)
+3. OpenMP stays off by default.
+
+Stable descending sort (decision 1)
+- Implementation: map the values through an order-reversing function, sort ascending (stable),
+  map back. Integers: not(x) = -x - 1 (no overflow at -huge-1); reals: -x (exact). So
+  "a before b in descending order" is exactly "map(a) before map(b) in ascending order", the
+  same as flipping every comparison, without a second copy of the sort code. Was: sort
+  ascending, then reverse the result (equal values came out in reverse input order).
+- Cost: two extra O(n) passes (~2-8 ms at n = 1e7). Descending of X costs about the same as
+  ascending of reverse(X).
+- Tests: descending stability for int32/real64 (all sizes and patterns, hist on and off,
+  no-history result equal to history result), other kinds with ties, integer extremes
+  -huge-1 and huge; 2-D sort stability for every reference row. With the old reverse-at-end the test reports 165 failures.
+  Passed with gfortran -fcheck=all at 1, 4, 24 threads; make test with gfortran and ifx, OMP=0 and 1.
+  ThreadSanitizer was not rerun (no change to the parallel regions).
+- Time, n = 1e7, gfortran -O3 -fopenmp, OMP_NUM_THREADS = 1 and 24, best of 3
+  (fewuniq: 16 values; sorted/reversed: the input order, so "descending of sorted" has to
+  reverse the whole array):
+  threads type hist input      ascending   descending  desc/asc
+        1 i    F    random       679.2 ms    691.2 ms    1.02
+        1 d    F    random       792.0 ms    811.8 ms    1.03
+        1 i    T    random       710.5 ms    712.1 ms    1.00
+        1 d    T    random       843.6 ms    850.3 ms    1.01
+        1 i    F    fewuniq      236.2 ms    244.1 ms    1.03
+        1 d    F    fewuniq      360.8 ms    369.5 ms    1.02
+        1 i    T    fewuniq      314.9 ms    297.8 ms    0.95
+        1 d    T    fewuniq      346.7 ms    375.6 ms    1.08
+        1 i    F    sorted         3.1 ms      9.8 ms    3.21
+        1 d    F    sorted         5.9 ms     21.2 ms    3.61
+        1 i    T    sorted         3.1 ms     12.4 ms    4.03
+        1 d    T    sorted         6.0 ms     23.3 ms    3.90
+        1 i    F    reversed       5.1 ms      7.7 ms    1.52
+        1 d    F    reversed      11.2 ms     18.7 ms    1.68
+        1 i    T    reversed       7.6 ms      7.8 ms    1.02
+        1 d    T    reversed      13.0 ms     16.2 ms    1.25
+       24 i    F    random        51.7 ms     56.6 ms    1.10
+       24 d    F    random       102.2 ms    134.8 ms    1.32
+       24 i    T    random       106.9 ms    113.9 ms    1.06
+       24 d    T    random       128.1 ms    135.6 ms    1.06
+       24 i    F    fewuniq       66.9 ms     38.4 ms    0.57
+       24 d    F    fewuniq       65.3 ms     77.5 ms    1.19
+       24 i    T    fewuniq       83.5 ms    100.4 ms    1.20
+       24 d    T    fewuniq      106.3 ms    138.5 ms    1.30
+       24 i    F    sorted         3.3 ms     14.3 ms    4.37
+       24 d    F    sorted         6.9 ms     27.5 ms    4.00
+       24 i    T    sorted         3.3 ms     13.3 ms    4.05
+       24 d    T    sorted         7.7 ms     32.2 ms    4.20
+       24 i    F    reversed       6.7 ms      8.9 ms    1.33
+       24 d    F    reversed      13.4 ms     19.2 ms    1.43
+       24 i    T    reversed       8.3 ms      8.7 ms    1.05
+       24 d    T    reversed      14.8 ms     19.0 ms    1.28
+
+Single-run shortcut moved to the common entry (serial and parallel)
+- Found while timing descending sorts: serially, descending of sorted input (= ascending of a
+  strictly descending image) took 98 ms vs 6.7 ms ascending, because the serial merge sort
+  had no shortcut for one descending run (ascending of reversed input: 94 ms).
+- Now sort-1.inc checks for one run (ascending, or strictly descending -> flip) before both
+  paths. Serial, n = 1e7 int32, ascending: sorted 6.7 -> 3.1 ms, reversed 94 -> 5.1 ms;
+  descending of sorted input 98 -> 9.8 ms. The table above is after this change.
