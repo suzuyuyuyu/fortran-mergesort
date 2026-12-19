@@ -6,8 +6,8 @@ program test_sort
   implicit none
   character(len=*), parameter :: pats(*) = [character(len=10) :: 'random', 'dups', 'sorted', 'reversed', &
     'equal', 'fewuniq', 'nearly', 'runs', 'desc-dups', 'sorted+min']
-  !> around INSERTION_CUTOFF (32) and PARALLEL_CUTOFF (65536); large odd size for uneven chunks
-  integer, parameter :: sizes(*) = [0, 1, 2, 3, 31, 32, 33, 63, 64, 65, 127, 128, 129, 1000, 65535, 65536, 1000003]
+  !> around INSERTION_CUTOFF (32) and PARALLEL_CUTOFF (16384); large odd size for uneven chunks
+  integer, parameter :: sizes(*) = [0, 1, 2, 3, 31, 32, 33, 63, 64, 65, 127, 128, 129, 1000, 16383, 16384, 65536, 1000003]
   integer :: nfail, ip, is
   integer(int32), allocatable :: k(:)
   real(real64), allocatable :: d(:)

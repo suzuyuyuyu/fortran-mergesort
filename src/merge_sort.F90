@@ -10,7 +10,7 @@ module merge_sort_mod
 
   ! ranges shorter than INSERTION_CUTOFF are sorted by insertion sort.
   ! OpenMP: arrays shorter than PARALLEL_CUTOFF are sorted serially; each thread sorts CHUNKS_PER_THREAD chunks
-  integer, parameter :: INSERTION_CUTOFF = 32, PARALLEL_CUTOFF = 65536, CHUNKS_PER_THREAD = 2
+  integer, parameter :: INSERTION_CUTOFF = 32, PARALLEL_CUTOFF = 16384, CHUNKS_PER_THREAD = 2
 
   interface sort
     module procedure msort_1i_init, msort_1s_init, msort_1d_init, msort_1q_init
