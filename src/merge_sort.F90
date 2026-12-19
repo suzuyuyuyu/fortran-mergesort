@@ -52,6 +52,9 @@ module merge_sort_mod
   interface corank
     module procedure corank_1i, corank_1s, corank_1d, corank_1q
   end interface corank
+  interface mirror
+    module procedure mirror_1i, mirror_1s, mirror_1d, mirror_1q
+  end interface mirror
 
 contains
   ! 1ih <-- 1 dimensional integer array with history
@@ -501,6 +504,33 @@ contains
     include "corank.inc"
   end function corank_1q
   ! --------------------------------------------------------------------------------
+  ! _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+  ! order-reversing maps for descending sorts: exact and without overflow,
+  ! so that an ascending stable sort of the image is a descending stable sort
+  subroutine mirror_1i(arr)
+    implicit none
+    integer, intent(inout) :: arr(:)
+
+    arr = not(arr)
+  end subroutine mirror_1i
+  subroutine mirror_1s(arr)
+    implicit none
+    real(sp), intent(inout) :: arr(:)
+
+    arr = -arr
+  end subroutine mirror_1s
+  subroutine mirror_1d(arr)
+    implicit none
+    real(dp), intent(inout) :: arr(:)
+
+    arr = -arr
+  end subroutine mirror_1d
+  subroutine mirror_1q(arr)
+    implicit none
+    real(qp), intent(inout) :: arr(:)
+
+    arr = -arr
+  end subroutine mirror_1q
   ! _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
   ! reverse
   subroutine reverse_1i(arr, n)

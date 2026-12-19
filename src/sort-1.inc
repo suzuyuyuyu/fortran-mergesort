@@ -3,6 +3,9 @@
     nthreads = 1
     !$ if (.not. omp_in_parallel()) nthreads = omp_get_max_threads()
 
+    ! descending order: sort an order-reversing image of the values, so equal values keep their input order
+    if (do_rev) call mirror(arr)
+
     ! one run: sorted, or strictly descending (reversing it keeps the sort stable)
     i = 1
     do while (i < right)
@@ -21,10 +24,7 @@
     end if
 
     if (i >= right) then
-      if (do_rev) then
-        call flip(arr, right)
-        if (do_hist) call flip(history, right)
-      end if
+      if (do_rev) call mirror(arr)
       return
     end if
 
@@ -44,7 +44,4 @@
       end if
     end if
 
-    if (do_rev) then
-      call flip(arr(left:right), right - left + 1)
-      if (do_hist) call flip(history(left:right), right - left + 1)
-    end if
+    if (do_rev) call mirror(arr)
