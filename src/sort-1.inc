@@ -1,5 +1,8 @@
     include "optional-args-1.inc"
 
+    nthreads = 1
+    !$ if (.not. omp_in_parallel()) nthreads = omp_get_max_threads()
+
     ! one run: sorted, or strictly descending (reversing it keeps the sort stable)
     i = 1
     do while (i < right)
@@ -26,11 +29,19 @@
     end if
 
     if (do_hist) then
-      allocate(buf((right + 1) / 2), hbuf((right + 1) / 2))
-      call msort_rec(arr, left, right, history, buf, hbuf)
+      if (nthreads > 1 .and. right >= PARALLEL_CUTOFF) then
+        call msort_parallel(arr, nthreads, history)
+      else if (left < right) then
+        allocate(buf((right + 1) / 2), hbuf((right + 1) / 2))
+        call msort_rec(arr, left, right, history, buf, hbuf)
+      end if
     else
-      allocate(buf((right + 1) / 2))
-      call msort_rec(arr, left, right, buf)
+      if (nthreads > 1 .and. right >= PARALLEL_CUTOFF) then
+        call msort_parallel(arr, nthreads)
+      else if (left < right) then
+        allocate(buf((right + 1) / 2))
+        call msort_rec(arr, left, right, buf)
+      end if
     end if
 
     if (do_rev) then

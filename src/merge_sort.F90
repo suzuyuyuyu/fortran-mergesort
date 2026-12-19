@@ -1,5 +1,6 @@
 module merge_sort_mod
   use, intrinsic :: iso_fortran_env
+  !$ use omp_lib
   implicit none
   integer, parameter :: short = int16, long = int32, llong = int64, sp = real32, dp = real64, qp = real128
 
@@ -8,7 +9,8 @@ module merge_sort_mod
   public :: SORTING_METHOD
 
   ! ranges shorter than INSERTION_CUTOFF are sorted by insertion sort.
-  integer, parameter :: INSERTION_CUTOFF = 32
+  ! OpenMP: arrays shorter than PARALLEL_CUTOFF are sorted serially; each thread sorts CHUNKS_PER_THREAD chunks
+  integer, parameter :: INSERTION_CUTOFF = 32, PARALLEL_CUTOFF = 65536, CHUNKS_PER_THREAD = 2
 
   interface sort
     module procedure msort_1i_init, msort_1s_init, msort_1d_init, msort_1q_init
@@ -40,6 +42,16 @@ module merge_sort_mod
     module procedure merge_1i, merge_1s, merge_1d, merge_1q
     module procedure merge_1ih, merge_1sh, merge_1dh, merge_1qh
   end interface merge_halves
+  interface msort_parallel
+    module procedure msort_par_1i, msort_par_1s, msort_par_1d, msort_par_1q
+  end interface msort_parallel
+  interface merge_piece
+    module procedure merge_piece_1i, merge_piece_1s, merge_piece_1d, merge_piece_1q
+    module procedure merge_piece_1ih, merge_piece_1sh, merge_piece_1dh, merge_piece_1qh
+  end interface merge_piece
+  interface corank
+    module procedure corank_1i, corank_1s, corank_1d, corank_1q
+  end interface corank
 
 contains
   ! 1ih <-- 1 dimensional integer array with history
@@ -50,7 +62,7 @@ contains
     integer, intent(inout) :: arr(:)
     logical, intent(in), optional :: reverse
     integer, intent(inout), optional :: history(:)
-    integer :: left, right, i
+    integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     integer, allocatable :: buf(:)
     integer, allocatable :: hbuf(:)
@@ -63,7 +75,7 @@ contains
     real(sp), intent(inout) :: arr(:)
     logical, intent(in), optional :: reverse
     integer, intent(inout), optional :: history(:)
-    integer :: left, right, i
+    integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(sp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:)
@@ -76,7 +88,7 @@ contains
     real(dp), intent(inout) :: arr(:)
     logical, intent(in), optional :: reverse
     integer, intent(inout), optional :: history(:)
-    integer :: left, right, i
+    integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(dp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:)
@@ -89,7 +101,7 @@ contains
     real(qp), intent(inout) :: arr(:)
     logical, intent(in), optional :: reverse
     integer, intent(inout), optional :: history(:)
-    integer :: left, right, i
+    integer :: left, right, nthreads, i
     logical :: do_rev, do_hist
     real(qp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:)
@@ -310,6 +322,184 @@ contains
 
     include "merge-1h.inc"
   end subroutine merge_1qh
+  ! --------------------------------------------------------------------------------
+  ! _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+  ! OpenMP: parallel merge sort
+  subroutine msort_par_1i(arr, nthreads, history)
+    implicit none
+    integer, intent(inout) :: arr(:)
+    integer, intent(in) :: nthreads
+    integer, intent(inout), optional :: history(:)
+    integer, allocatable :: buf(:)
+    integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
+    logical, allocatable :: todo(:)
+    integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    logical :: in_buf
+
+    include "parallel-1.inc"
+  end subroutine msort_par_1i
+  subroutine merge_piece_1i(src, dst, lo, mid, hi, iq, npiece, do_merge)
+    implicit none
+    integer, intent(in) :: src(:)
+    integer, intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1.inc"
+  end subroutine merge_piece_1i
+  subroutine merge_piece_1ih(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+    implicit none
+    integer, intent(in) :: src(:)
+    integer, intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer, intent(in) :: hsrc(:)
+    integer, intent(inout) :: hdst(:)
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1h.inc"
+  end subroutine merge_piece_1ih
+  pure function corank_1i(k, a, b) result(i)
+    implicit none
+    integer, intent(in) :: k
+    integer, intent(in) :: a(:), b(:)
+    integer :: i, lo, hi
+
+    include "corank.inc"
+  end function corank_1i
+  ! --------------------------------------------------------------------------------
+  subroutine msort_par_1s(arr, nthreads, history)
+    implicit none
+    real(sp), intent(inout) :: arr(:)
+    integer, intent(in) :: nthreads
+    integer, intent(inout), optional :: history(:)
+    real(sp), allocatable :: buf(:)
+    integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
+    logical, allocatable :: todo(:)
+    integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    logical :: in_buf
+
+    include "parallel-1.inc"
+  end subroutine msort_par_1s
+  subroutine merge_piece_1s(src, dst, lo, mid, hi, iq, npiece, do_merge)
+    implicit none
+    real(sp), intent(in) :: src(:)
+    real(sp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1.inc"
+  end subroutine merge_piece_1s
+  subroutine merge_piece_1sh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+    implicit none
+    real(sp), intent(in) :: src(:)
+    real(sp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer, intent(in) :: hsrc(:)
+    integer, intent(inout) :: hdst(:)
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1h.inc"
+  end subroutine merge_piece_1sh
+  pure function corank_1s(k, a, b) result(i)
+    implicit none
+    integer, intent(in) :: k
+    real(sp), intent(in) :: a(:), b(:)
+    integer :: i, lo, hi
+
+    include "corank.inc"
+  end function corank_1s
+  ! --------------------------------------------------------------------------------
+  subroutine msort_par_1d(arr, nthreads, history)
+    implicit none
+    real(dp), intent(inout) :: arr(:)
+    integer, intent(in) :: nthreads
+    integer, intent(inout), optional :: history(:)
+    real(dp), allocatable :: buf(:)
+    integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
+    logical, allocatable :: todo(:)
+    integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    logical :: in_buf
+
+    include "parallel-1.inc"
+  end subroutine msort_par_1d
+  subroutine merge_piece_1d(src, dst, lo, mid, hi, iq, npiece, do_merge)
+    implicit none
+    real(dp), intent(in) :: src(:)
+    real(dp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1.inc"
+  end subroutine merge_piece_1d
+  subroutine merge_piece_1dh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+    implicit none
+    real(dp), intent(in) :: src(:)
+    real(dp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer, intent(in) :: hsrc(:)
+    integer, intent(inout) :: hdst(:)
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1h.inc"
+  end subroutine merge_piece_1dh
+  pure function corank_1d(k, a, b) result(i)
+    implicit none
+    integer, intent(in) :: k
+    real(dp), intent(in) :: a(:), b(:)
+    integer :: i, lo, hi
+
+    include "corank.inc"
+  end function corank_1d
+  ! --------------------------------------------------------------------------------
+  subroutine msort_par_1q(arr, nthreads, history)
+    implicit none
+    real(qp), intent(inout) :: arr(:)
+    integer, intent(in) :: nthreads
+    integer, intent(inout), optional :: history(:)
+    real(qp), allocatable :: buf(:)
+    integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
+    logical, allocatable :: todo(:)
+    integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    logical :: in_buf
+
+    include "parallel-1.inc"
+  end subroutine msort_par_1q
+  subroutine merge_piece_1q(src, dst, lo, mid, hi, iq, npiece, do_merge)
+    implicit none
+    real(qp), intent(in) :: src(:)
+    real(qp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1.inc"
+  end subroutine merge_piece_1q
+  subroutine merge_piece_1qh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+    implicit none
+    real(qp), intent(in) :: src(:)
+    real(qp), intent(inout) :: dst(:)
+    integer, intent(in) :: lo, mid, hi, iq, npiece
+    logical, intent(in) :: do_merge
+    integer, intent(in) :: hsrc(:)
+    integer, intent(inout) :: hdst(:)
+    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+
+    include "piece-1h.inc"
+  end subroutine merge_piece_1qh
+  pure function corank_1q(k, a, b) result(i)
+    implicit none
+    integer, intent(in) :: k
+    real(qp), intent(in) :: a(:), b(:)
+    integer :: i, lo, hi
+
+    include "corank.inc"
+  end function corank_1q
   ! --------------------------------------------------------------------------------
   ! _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
   ! reverse
