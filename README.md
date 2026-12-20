@@ -44,7 +44,7 @@ Presets: `gfortran-release`, `gfortran-debug` (checks, builds the example), `ifx
 cmake --preset gfortran-release                         # add -DMERGESORT_USE_OPENMP=ON for OpenMP (default OFF)
 cmake --build --preset gfortran-release
 ctest --test-dir build/gfortran-release                 # with OpenMP also on 1, 2, 4 and 24 threads
-cmake --install build/gfortran-release --prefix ~/.local/opt/gnu/fortran-mergesort-0.2.0
+cmake --install build/gfortran-release --prefix ~/.local/opt/gnu/fortran-mergesort-1.0.0
 ```
 In another CMake project (the OpenMP dependency is carried by the target):
 ```cmake

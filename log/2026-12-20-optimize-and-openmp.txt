@@ -180,3 +180,6 @@ Single-run shortcut moved to the common entry (serial and parallel)
 - Now sort-1.inc checks for one run (ascending, or strictly descending -> flip) before both
   paths. Serial, n = 1e7 int32, ascending: sorted 6.7 -> 3.1 ms, reversed 94 -> 5.1 ms;
   descending of sorted input 98 -> 9.8 ms. The table above is after this change.
+
+2026-12-20 (user decision) Version 1.0.0: the user asked to raise the major version to 1
+after reviewing the work on perf-openmp (previously 0.2.0 on this branch).

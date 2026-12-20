@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-project(fortran_mergesort VERSION 0.2.0 LANGUAGES Fortran)
+project(fortran_mergesort VERSION 1.0.0 LANGUAGES Fortran)
 
 include(GNUInstallDirs)
 
