@@ -55,11 +55,31 @@ this branch with both changes above. t = OpenMP threads.
 Serial: 3-6x faster than HEAD. Before the contiguous change ifx was 1.8-2.1x slower than
 gfortran here (e.g. 1e7/0.01: 245 ms); now 1-18% slower. The parallel sort gives 5-6x at
 n = 1e5-1e6 and about 3x at 1e7, where it stops at 8 threads (memory bound).
-timsort-f is faster on these keys: serial gfortran 35-66 ms at 1e7/0.01 (galloping pays off on
-nearly sorted keys; see the timsort-f log for why it has two speeds), 38 ms at 8 threads.
+timsort-f is faster on these keys (galloping pays off on nearly sorted keys). Its "two speeds"
+on this machine were a bug in timsort-f, since fixed (timsort-f log
+2026-12-20-cluster-and-min-gallop-bug.txt).
 
 
 Tests after the changes
 ctest with gfortran and ifx, MERGESORT_USE_OPENMP OFF (1 test) and ON (5 tests: 1, 2, 4, 24
 threads), and gfortran -fcheck=all -g with OpenMP ON: all passed. make test with OMP=0 and
 OMP=1: passed.
+
+
+Lab cluster (requested via "petit: sort"; details and setup in the timsort-f log
+2026-12-20-cluster-and-min-gallop-bug.txt): whole nodes, gfortran 14.4 and ifx 2024.2, -O3,
+static, OMP_PROC_BIND unset, n = 1e7, ms. mergesort-f is not affected by the timsort bug.
+mercury (EPYC 9475F, 48 cores; 1e7 int32 fits in its 256 MB L3), threads 1 2 4 8 16 24 32 48:
+  random int32  gf14   766  387  196  98.2  50.5  33.5  26.2  18.9   (41x)
+                ifx    792  395  199  99.3  50.0  33.0  25.0  17.5   (45x)
+  MPM keys hist gf14  96.4 56.5 40.6  24.2  16.5  14.1  11.9  12.3
+                ifx    116 56.6 28.9  14.4   8.8   6.8   6.3   5.5
+iruka03 (2x Xeon Gold 6254, 36 cores, DRAM bound), threads 1 2 4 8 12 18 24 36:
+  random int32  gf14   846  427  218   111  74.4 51.9  37.9  28.4   (30x)
+                ifx    857  427  217   110  73.1 50.4  36.5  37.6
+  MPM keys hist gf14   299  158 87.7  44.6  35.0 27.8  21.9  24.6
+                ifx    246  127 71.4  37.2  28.6 23.1  18.8  20.0
+Copy bandwidth on iruka03 keeps growing past 8 threads (gfortran 70 GB/s at 8, 165 at 36), so
+the 8-thread plateau on the desktop is its memory, not the code.
+ThreadSanitizer (ifx 2024.2 + Archer, mercury): the test program at 2, 4 and 24 threads passed
+all checks; the only reports are one known pair inside libiomp5, none in mergesort-f.
