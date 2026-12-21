@@ -55,6 +55,8 @@ this branch with both changes above. t = OpenMP threads.
 Serial: 3-6x faster than HEAD. Before the contiguous change ifx was 1.8-2.1x slower than
 gfortran here (e.g. 1e7/0.01: 245 ms); now 1-18% slower. The parallel sort gives 5-6x at
 n = 1e5-1e6 and about 3x at 1e7, where it stops at 8 threads (memory bound).
+The parallel merge was changed on 2026-12-21 (trim and in-place levels); the same table with
+that code is in 2026-12-21-parallel-mpm.txt.
 timsort-f is faster on these keys (galloping pays off on nearly sorted keys). Its "two speeds"
 on this machine were a bug in timsort-f, since fixed (timsort-f log
 2026-12-20-cluster-and-min-gallop-bug.txt).

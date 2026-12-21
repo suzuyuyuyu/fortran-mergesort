@@ -1,0 +1,52 @@
+2026-12-21  Parallel sort of MPM keys: trim and in-place merging of each level
+
+Requested by the user via "petit: sort" together with timsort-f; the analysis, setup and the
+remaining gfortran page-fault cost are in timsort-f/log/2026-12-21-parallel-mpm.txt. mergesort-f
+has the same parallel merge (chunks, then levels of pairs split into pieces by corank), so the
+same change was made.
+
+Change (parallel-1.inc, piece-1.inc, piece-1h.inc, new trim.inc): for each pair of a level,
+binary search for the part that is out of order (tlo = first element of the left chunk greater
+than the first of the right one, thi = last element of the right chunk less than the last of
+the left one). If these parts add up to less than n/2 over the level, only they are copied to
+the other array and merged back; otherwise the level alternates arrays as before, and outside
+tlo:thi a piece copies a block.
+Tests: ctest with gfortran and ifx (MERGESORT_USE_OPENMP ON, 5 tests) and gfortran
+-fcheck=all -g: passed.
+
+Results (n = 1e7 int32, ms, min of 2 processes x best of 5; old = 1.0.0; gfortran 14.4 and
+ifx 2024.2, -O3, static, whole nodes)
+mercury (EPYC 9475F), threads  1      2      4      8      16     24     48
+  MPM hist  gf14 old          96.7   56.4   35.6   25.1   17.7   14.0   12.7
+                 new          96.7   47.6   24.8   14.7   10.4   8.95   9.20
+            ifx  old          119    64.1   33.9   16.9   9.52   7.41   5.37
+                 new          120    56.0   28.5   14.1   7.22   4.97   3.54
+  MPM       gf14 old          76.1   43.0   24.0   13.4   9.23   6.79   5.77
+                 new          77.3   38.1   19.2   10.6   6.85   5.61   4.93
+            ifx  old          79.0   39.9   21.4   10.6   5.93   4.30   2.79
+                 new          78.9   36.9   18.1   8.92   4.55   3.17   2.24
+iruka03 (2x Xeon Gold 6254), threads 1  2      4      8      18     36
+  MPM hist  gf14 old          298    156    88.8   46.0   28.1   24.2
+                 new          299    138    68.9   35.4   18.4   15.3
+            ifx  old          238    124    71.6   36.0   22.3   17.2
+                 new          238    107    52.8   26.5   13.3   10.8
+MPM keys (frac 0.01) with 2+ threads: 1.1-1.7x faster. Random, few-unique (16 values) and
+nearly sorted (1% random swaps) inputs: old/new 0.97-1.13, nothing slower beyond the spread of
+the 1-thread runs.
+
+Remeasured on the desktop (WSL, i7-13700, 2026-12-21; MPM keys with history, ms, min of 2
+processes; the table in 2026-12-20-tuning-and-mpm.txt is the code before this change):
+                         t=1     2      4      8      12     24
+  n=1e5 frac=0.01 gfortran 0.57  0.25   0.13   0.10   0.12   0.12
+                  ifx      0.71  0.30   0.15   0.11   0.13   0.15
+  n=1e5 frac=0.05 gfortran 0.81  0.38   0.20   0.14   0.14   0.15
+                  ifx      0.99  0.45   0.24   0.15   0.19   0.18
+  n=1e6 frac=0.01 gfortran 8.01  4.30   2.30   1.49   1.69   1.60
+                  ifx      9.18  4.53   2.34   1.24   1.68   1.13
+  n=1e6 frac=0.05 gfortran 10.4  5.83   2.99   2.21   1.98   1.83
+                  ifx      12.2  6.29   3.21   1.78   2.32   1.39
+  n=1e7 frac=0.01 gfortran 118   60.6   31.9   22.9   21.8   27.1
+                  ifx      131   64.0   36.3   24.9   25.5   27.5
+  n=1e7 frac=0.05 gfortran 144   75.7   40.3   27.8   29.4   55.5
+                  ifx      176   80.5   45.0   38.3   33.5   40.3
+24 threads includes hyperthreads and E cores and varies up to 2x between processes.
