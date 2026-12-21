@@ -3,7 +3,7 @@
     ! of the inputs, so pieces are independent and the merge stays stable.
     n = size(arr)
     nchunk = min(nthreads * CHUNKS_PER_THREAD, n / INSERTION_CUTOFF)
-    allocate(bnd(0:nchunk), lo(nchunk), mid(nchunk), hi(nchunk), todo(nchunk))
+    allocate(bnd(0:nchunk), lo(nchunk), mid(nchunk), hi(nchunk), tlo(nchunk), thi(nchunk))
     do c = 0, nchunk
       bnd(c) = int(int(n, int64) * c / nchunk)
     end do
@@ -31,37 +31,81 @@
         lo(ip) = bnd(c) + 1
         mid(ip) = bnd(min(c + width, nchunk))
         hi(ip) = bnd(min(c + 2 * width, nchunk))
-        todo(ip) = mid(ip) < hi(ip)
-        if (todo(ip)) then
-          if (in_buf) then
-            todo(ip) = buf(mid(ip) + 1) < buf(mid(ip))
-          else
-            todo(ip) = arr(mid(ip) + 1) < arr(mid(ip))
-          end if
+        if (in_buf) then
+          call trim_pair(buf, lo(ip), mid(ip), hi(ip), tlo(ip), thi(ip))
+        else
+          call trim_pair(arr, lo(ip), mid(ip), hi(ip), tlo(ip), thi(ip))
         end if
       end do
 
-      ! levels alternate between arr and buf, so each level reads and writes the data once
-      !$omp parallel do collapse(2) schedule(dynamic, 1)
+      nmove = 0
       do ip = 1, npair
-        do iq = 1, npiece
-          if (present(history)) then
-            if (in_buf) then
-              call merge_piece(buf, arr, lo(ip), mid(ip), hi(ip), iq, npiece, todo(ip), hbuf, history)
-            else
-              call merge_piece(arr, buf, lo(ip), mid(ip), hi(ip), iq, npiece, todo(ip), history, hbuf)
-            end if
-          else
-            if (in_buf) then
-              call merge_piece(buf, arr, lo(ip), mid(ip), hi(ip), iq, npiece, todo(ip))
-            else
-              call merge_piece(arr, buf, lo(ip), mid(ip), hi(ip), iq, npiece, todo(ip))
-            end if
-          end if
-        end do
+        nmove = nmove + max(0, thi(ip) - tlo(ip) + 1)
       end do
-      !$omp end parallel do
-      in_buf = .not. in_buf
+      if (2 * nmove < n) then
+        ! few elements out of place: copy only tlo:thi of each pair to the other array and
+        ! merge it back; the rest stays where it is (two passes over tlo:thi instead of one over n)
+        !$omp parallel do collapse(2) schedule(dynamic, 1)
+        do ip = 1, npair
+          do iq = 1, npiece
+            if (in_buf) then
+              if (present(history)) then
+                call merge_piece(buf, arr, tlo(ip), mid(ip), thi(ip), iq, npiece, thi(ip) + 1, thi(ip), hbuf, history)
+              else
+                call merge_piece(buf, arr, tlo(ip), mid(ip), thi(ip), iq, npiece, thi(ip) + 1, thi(ip))
+              end if
+            else
+              if (present(history)) then
+                call merge_piece(arr, buf, tlo(ip), mid(ip), thi(ip), iq, npiece, thi(ip) + 1, thi(ip), history, hbuf)
+              else
+                call merge_piece(arr, buf, tlo(ip), mid(ip), thi(ip), iq, npiece, thi(ip) + 1, thi(ip))
+              end if
+            end if
+          end do
+        end do
+        !$omp end parallel do
+        !$omp parallel do collapse(2) schedule(dynamic, 1)
+        do ip = 1, npair
+          do iq = 1, npiece
+            if (in_buf) then
+              if (present(history)) then
+                call merge_piece(arr, buf, tlo(ip), mid(ip), thi(ip), iq, npiece, tlo(ip), thi(ip), history, hbuf)
+              else
+                call merge_piece(arr, buf, tlo(ip), mid(ip), thi(ip), iq, npiece, tlo(ip), thi(ip))
+              end if
+            else
+              if (present(history)) then
+                call merge_piece(buf, arr, tlo(ip), mid(ip), thi(ip), iq, npiece, tlo(ip), thi(ip), hbuf, history)
+              else
+                call merge_piece(buf, arr, tlo(ip), mid(ip), thi(ip), iq, npiece, tlo(ip), thi(ip))
+              end if
+            end if
+          end do
+        end do
+        !$omp end parallel do
+      else
+        ! levels alternate between arr and buf, so each level reads and writes the data once
+        !$omp parallel do collapse(2) schedule(dynamic, 1)
+        do ip = 1, npair
+          do iq = 1, npiece
+            if (in_buf) then
+              if (present(history)) then
+                call merge_piece(buf, arr, lo(ip), mid(ip), hi(ip), iq, npiece, tlo(ip), thi(ip), hbuf, history)
+              else
+                call merge_piece(buf, arr, lo(ip), mid(ip), hi(ip), iq, npiece, tlo(ip), thi(ip))
+              end if
+            else
+              if (present(history)) then
+                call merge_piece(arr, buf, lo(ip), mid(ip), hi(ip), iq, npiece, tlo(ip), thi(ip), history, hbuf)
+              else
+                call merge_piece(arr, buf, lo(ip), mid(ip), hi(ip), iq, npiece, tlo(ip), thi(ip))
+              end if
+            end if
+          end do
+        end do
+        !$omp end parallel do
+        in_buf = .not. in_buf
+      end if
       width = width * 2
     end do
 

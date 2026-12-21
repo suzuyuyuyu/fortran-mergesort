@@ -52,6 +52,9 @@ module merge_sort_mod
   interface corank
     module procedure corank_1i, corank_1s, corank_1d, corank_1q
   end interface corank
+  interface trim_pair
+    module procedure trim_pair_1i, trim_pair_1s, trim_pair_1d, trim_pair_1q
+  end interface trim_pair
   interface mirror
     module procedure mirror_1i, mirror_1s, mirror_1d, mirror_1q
   end interface mirror
@@ -335,31 +338,30 @@ contains
     integer, intent(inout), optional, contiguous :: history(:)
     integer, allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
-    logical, allocatable :: todo(:)
+    integer, allocatable :: tlo(:), thi(:)
     integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    integer(int64) :: nmove
     logical :: in_buf
 
     include "parallel-1.inc"
   end subroutine msort_par_1i
-  subroutine merge_piece_1i(src, dst, lo, mid, hi, iq, npiece, do_merge)
+  subroutine merge_piece_1i(src, dst, lo, mid, hi, iq, npiece, tlo, thi)
     implicit none
     integer, intent(in), contiguous :: src(:)
     integer, intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1.inc"
   end subroutine merge_piece_1i
-  subroutine merge_piece_1ih(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+  subroutine merge_piece_1ih(src, dst, lo, mid, hi, iq, npiece, tlo, thi, hsrc, hdst)
     implicit none
     integer, intent(in), contiguous :: src(:)
     integer, intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
     integer, intent(in), contiguous :: hsrc(:)
     integer, intent(inout), contiguous :: hdst(:)
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
   end subroutine merge_piece_1ih
@@ -371,6 +373,15 @@ contains
 
     include "corank.inc"
   end function corank_1i
+  subroutine trim_pair_1i(a, lo, mid, hi, tlo, thi)
+    implicit none
+    integer, intent(in), contiguous :: a(:)
+    integer, intent(in) :: lo, mid, hi
+    integer, intent(out) :: tlo, thi
+    integer :: l, h, m
+
+    include "trim.inc"
+  end subroutine trim_pair_1i
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1s(arr, nthreads, history)
     implicit none
@@ -379,31 +390,30 @@ contains
     integer, intent(inout), optional, contiguous :: history(:)
     real(sp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
-    logical, allocatable :: todo(:)
+    integer, allocatable :: tlo(:), thi(:)
     integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    integer(int64) :: nmove
     logical :: in_buf
 
     include "parallel-1.inc"
   end subroutine msort_par_1s
-  subroutine merge_piece_1s(src, dst, lo, mid, hi, iq, npiece, do_merge)
+  subroutine merge_piece_1s(src, dst, lo, mid, hi, iq, npiece, tlo, thi)
     implicit none
     real(sp), intent(in), contiguous :: src(:)
     real(sp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1.inc"
   end subroutine merge_piece_1s
-  subroutine merge_piece_1sh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+  subroutine merge_piece_1sh(src, dst, lo, mid, hi, iq, npiece, tlo, thi, hsrc, hdst)
     implicit none
     real(sp), intent(in), contiguous :: src(:)
     real(sp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
     integer, intent(in), contiguous :: hsrc(:)
     integer, intent(inout), contiguous :: hdst(:)
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
   end subroutine merge_piece_1sh
@@ -415,6 +425,15 @@ contains
 
     include "corank.inc"
   end function corank_1s
+  subroutine trim_pair_1s(a, lo, mid, hi, tlo, thi)
+    implicit none
+    real(sp), intent(in), contiguous :: a(:)
+    integer, intent(in) :: lo, mid, hi
+    integer, intent(out) :: tlo, thi
+    integer :: l, h, m
+
+    include "trim.inc"
+  end subroutine trim_pair_1s
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1d(arr, nthreads, history)
     implicit none
@@ -423,31 +442,30 @@ contains
     integer, intent(inout), optional, contiguous :: history(:)
     real(dp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
-    logical, allocatable :: todo(:)
+    integer, allocatable :: tlo(:), thi(:)
     integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    integer(int64) :: nmove
     logical :: in_buf
 
     include "parallel-1.inc"
   end subroutine msort_par_1d
-  subroutine merge_piece_1d(src, dst, lo, mid, hi, iq, npiece, do_merge)
+  subroutine merge_piece_1d(src, dst, lo, mid, hi, iq, npiece, tlo, thi)
     implicit none
     real(dp), intent(in), contiguous :: src(:)
     real(dp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1.inc"
   end subroutine merge_piece_1d
-  subroutine merge_piece_1dh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+  subroutine merge_piece_1dh(src, dst, lo, mid, hi, iq, npiece, tlo, thi, hsrc, hdst)
     implicit none
     real(dp), intent(in), contiguous :: src(:)
     real(dp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
     integer, intent(in), contiguous :: hsrc(:)
     integer, intent(inout), contiguous :: hdst(:)
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
   end subroutine merge_piece_1dh
@@ -459,6 +477,15 @@ contains
 
     include "corank.inc"
   end function corank_1d
+  subroutine trim_pair_1d(a, lo, mid, hi, tlo, thi)
+    implicit none
+    real(dp), intent(in), contiguous :: a(:)
+    integer, intent(in) :: lo, mid, hi
+    integer, intent(out) :: tlo, thi
+    integer :: l, h, m
+
+    include "trim.inc"
+  end subroutine trim_pair_1d
   ! --------------------------------------------------------------------------------
   subroutine msort_par_1q(arr, nthreads, history)
     implicit none
@@ -467,31 +494,30 @@ contains
     integer, intent(inout), optional, contiguous :: history(:)
     real(qp), allocatable :: buf(:)
     integer, allocatable :: hbuf(:), bnd(:), lo(:), mid(:), hi(:)
-    logical, allocatable :: todo(:)
+    integer, allocatable :: tlo(:), thi(:)
     integer :: n, nchunk, width, npair, npiece, c, ip, iq
+    integer(int64) :: nmove
     logical :: in_buf
 
     include "parallel-1.inc"
   end subroutine msort_par_1q
-  subroutine merge_piece_1q(src, dst, lo, mid, hi, iq, npiece, do_merge)
+  subroutine merge_piece_1q(src, dst, lo, mid, hi, iq, npiece, tlo, thi)
     implicit none
     real(qp), intent(in), contiguous :: src(:)
     real(qp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1.inc"
   end subroutine merge_piece_1q
-  subroutine merge_piece_1qh(src, dst, lo, mid, hi, iq, npiece, do_merge, hsrc, hdst)
+  subroutine merge_piece_1qh(src, dst, lo, mid, hi, iq, npiece, tlo, thi, hsrc, hdst)
     implicit none
     real(qp), intent(in), contiguous :: src(:)
     real(qp), intent(inout), contiguous :: dst(:)
-    integer, intent(in) :: lo, mid, hi, iq, npiece
-    logical, intent(in) :: do_merge
+    integer, intent(in) :: lo, mid, hi, iq, npiece, tlo, thi
     integer, intent(in), contiguous :: hsrc(:)
     integer, intent(inout), contiguous :: hdst(:)
-    integer :: k0, k1, i0, i1, i, j, i_end, j_end, k
+    integer :: ka, kb, k0, k1, i0, i1, i, j, i_end, j_end, k
 
     include "piece-1h.inc"
   end subroutine merge_piece_1qh
@@ -503,6 +529,15 @@ contains
 
     include "corank.inc"
   end function corank_1q
+  subroutine trim_pair_1q(a, lo, mid, hi, tlo, thi)
+    implicit none
+    real(qp), intent(in), contiguous :: a(:)
+    integer, intent(in) :: lo, mid, hi
+    integer, intent(out) :: tlo, thi
+    integer :: l, h, m
+
+    include "trim.inc"
+  end subroutine trim_pair_1q
   ! --------------------------------------------------------------------------------
   ! _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
   ! order-reversing maps for descending sorts: exact and without overflow,
